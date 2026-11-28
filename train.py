@@ -222,7 +222,7 @@ def main():
     ap.add_argument("--no-anchor", action="store_true", help="do not initialise long-tail centroids with LLM anchors")
     ap.add_argument("--no-hardneg", action="store_true")
     ap.add_argument("--dump-weights", action="store_true", help="dump per-sample W/a/H/clean in the last epoch (noise analysis)")
-    ap.add_argument("--limit", type=int, default=None, help="use only the first N instances")
+    ap.add_argument("--limit", type=int, default=None, help="debug: use only the first N instances")
     ap.add_argument("--init-frac", type=float, default=0.5, help="fraction of training samples (random subset) used for centroid initialisation")
     ap.add_argument("--log-every", type=int, default=20)
     args = ap.parse_args()

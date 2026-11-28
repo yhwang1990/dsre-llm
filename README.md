@@ -1,6 +1,6 @@
 # DSRE-LLM
 
-Code for **Dual-Level Semantic Alignment with Large Language Models for Distantly Supervised Relation Extraction**.
+Code for **Dual-Layer Semantic Alignment with Large Language Models for Distantly Supervised Relation Extraction**.
 
 DSRE-LLM fine-tunes an LLM encoder (Qwen3-8B with LoRA) for distantly supervised relation extraction and combines four parts:
 
@@ -15,11 +15,11 @@ DSRE-LLM fine-tunes an LLM encoder (Qwen3-8B with LoRA) for distantly supervised
 |---|---|
 | `dsre/` | data handling, model and losses, ontology gate, vLLM client and prompts, evaluation metrics and fusion |
 | `train.py`, `infer.py` | training; encoding, on-demand LLM calls, fusion and evaluation |
-| `precompute.py` | LLM outputs cached by instance id: entity types, paraphrases / hard negatives, anchor sentences, test-time votes |
+| `precompute.py` | LLM annotations cached by instance id: entity types, paraphrases / hard negatives, anchor sentences, test-time votes |
 | `cmax_sweep.py`, `w80_cmax_select.py` | selection of the trust ceiling c_max on validation data |
 | `data_prep/` | data splits, subsets, noise injection, ontology construction, asymmetric-noise transition matrix |
 | `baselines/` | PCNN+ATT, BERT-Focal, RoBERTa-MIL, BERT-NLI, CGRE, LLM-CG, zero-shot and ICL (Qwen3-8B-ICL) |
-| `configs/runs/` | the exact training arguments of every run reported in the paper (51 runs) |
+| `configs/runs/` | the exact training arguments of every run reported in the paper (39 runs) |
 | `reproduce/` | scripts for every experiment, in order (`00_` ... `08_`) |
 | `analysis/` | rebuilds Tables 2-10 and Figures 5-7 from the saved predictions (CPU only) |
 | `data/` | ontology files, Wiki80 noise transition matrix, md5 of the raw files and of every data split |
@@ -31,7 +31,7 @@ pip install -r requirements.txt
 export DSRE_ROOT=/path/to/workspace      # all data, caches, models and runs live here
 ```
 
-All experiments in the paper ran on a single NVIDIA RTX 4090 (48GB).
+Each experiment runs on a single NVIDIA RTX 4090. The memory and runtime figures in the paper were measured on an RTX 4090 in its 48GB memory configuration.
 
 ### Data
 
@@ -53,7 +53,7 @@ Download into `$DSRE_ROOT/models/<name>/`:
 | Name | Use | Source |
 |---|---|---|
 | `Qwen3-8B` | main backbone (encoder and LLM) | `Qwen/Qwen3-8B` |
-| `Qwen3-4B` | backbone study | `Qwen/Qwen3-4B` |
+| `Qwen3-4B` | backbone study, ablation | `Qwen/Qwen3-4B` |
 | `Llama-3-8B-Instruct` | backbone study | `meta-llama/Meta-Llama-3-8B-Instruct` |
 | `roberta-base`, `bert-base-uncased` | PLM baselines | Hugging Face |
 | `deberta-v2-xlarge-mnli` | first step of BERT-NLI | `microsoft/deberta-v2-xlarge-mnli` |
@@ -67,13 +67,13 @@ Run the scripts in `reproduce/` from the repository root. Each step skips work t
 bash reproduce/00_prepare_data.sh        # all splits; verified against data/splits_md5.txt
 bash reproduce/serve_vllm.sh $DSRE_ROOT/models/Qwen3-8B 8000 &     # LLM server(s) for steps 1-7
 bash reproduce/serve_vllm.sh $DSRE_ROOT/models/Qwen3-4B 8001 &
-bash reproduce/01_llm_inputs.sh          # LLM-generated entity types, paraphrases / hard negatives, anchors
+bash reproduce/01_llm_annotations.sh     # entity types, paraphrases / hard negatives, anchors
 bash reproduce/02_main.sh                # Tables 2-3: DSRE-LLM and Qwen3-8B-FT, 3 seeds
 bash reproduce/03_baselines.sh           # Tables 2-3: baselines (validation-based tuning) and Qwen3-8B-ICL
 bash reproduce/04_backbones.sh           # Table 7: Qwen3-4B, Llama-3-8B-Instruct (needs a server on port 8002), zero-shot
 bash reproduce/05_low_resource.sh        # Table 8: 1% / 5% training subsets
-bash reproduce/06_wiki80.sh              # Figure 6, Table 5: controlled label noise on Wiki80 (0-40%, steps of 10%)
-bash reproduce/07_ablation.sh            # Tables 6 and 9: ablation with Qwen3-8B on the full NYT10 test set
+bash reproduce/06_wiki80.sh              # Figure 6, Table 5: controlled label noise on Wiki80
+bash reproduce/07_ablation.sh            # Tables 6 and 9: Qwen3-4B ablation
 bash reproduce/08_analysis.sh            # rebuild all tables and figures into $DSRE_ROOT/results
 ```
 
@@ -83,16 +83,28 @@ A single run can also be trained directly from its configuration:
 python reproduce/run_config.py configs/runs/nyt10_cwf5l1_8b_s42_v3.json
 ```
 
-Run names follow `<dataset>_<method>_<backbone>_s<seed>_<version>`; ablation runs are named `abl_<removed component>_8b_s42`. `cwf5l1` is the DSRE-LLM configuration (`--pool ht_last --lr 1e-4 --lam3 0.01 --cw-norm --agree-co --cw-floor 0.5 --lam2 0.1 --lam2-sched linear`). `ft_lr2e-4` is the directly fine-tuned backbone without any of our modules. `gids` denotes GDS.
+Run names follow `<dataset>_<method>_<backbone>_s<seed>_<round>`. `cwf5l1` is the final DSRE-LLM configuration (`--pool ht_last --lr 1e-4 --lam3 0.01 --cw-norm --agree-co --cw-floor 0.5 --lam2 0.1 --lam2-sched linear`). `ft_lr2e-4` is the directly fine-tuned backbone without any of our modules. `gids` denotes GDS.
 
-Trust ceilings selected on validation data are 0.25 for NYT10 and 0.05 for GDS. Wiki80 selects its own value per noise setting with `w80_cmax_select.py`. `analysis/` applies these values to the saved probabilities, so `infer.py` can be run with its default c_max.
+Trust ceilings selected on validation data are 0.25 for NYT10 and 0.15 for GDS. Wiki80 selects its own value per noise setting with `w80_cmax_select.py`. `analysis/` applies these values to the saved probabilities, so `infer.py` can be run with its default c_max.
+
+### Additional seeds (Figure 6, Tables 8 and 9)
+
+The noise, low-resource and ablation experiments are reported over seeds 42, 13 and 123. The runs for seeds 13 and 123 use the
+configuration of the corresponding seed-42 run in `configs/runs/` with only `--seed` changed (and, on Wiki80, the training file of that
+seed). Wiki80 noise is injected separately for each seed with `data_prep/make_w80_noise_seed.py <DSRE_ROOT> <seed>`, which uses
+the same transition matrix and injection as `prepare_data.py`. The three-seed means and standard deviations are computed by
+`analysis/seeds_wiki80_noise.py` (Figure 6), `analysis/seeds_low_resource.py` (Table 8) and `analysis/seeds_ablation.py` (Table 9).
 
 ### Notes on exactness
 
 - The data splits are deterministic; `00_prepare_data.sh` checks them against the md5 of the files used in the paper.
 - GPU training is not bit-exact. Retrained models vary within the seed standard deviations reported in the paper.
-- LLM decoding through vLLM is not bit-exact either. Regenerated LLM outputs and votes differ slightly from those used in the paper.
+- LLM decoding through vLLM is not bit-exact either. Regenerated annotations and votes differ slightly from those used in the paper.
 - NYT10 lists a sentence once per distant label, so one instance id can appear on several lines. All evaluation code aligns predictions and labels by line position.
+
+## Citation
+
+Citation information will be added upon publication.
 
 ## License
 

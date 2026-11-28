@@ -6,7 +6,7 @@ accelerate==1.15.0
 numpy==2.2.6
 scikit-learn==1.7.2
 matplotlib>=3.8
-# LLM serving for precompute.py (OpenAI-compatible server); only needed to regenerate LLM outputs and test-time votes
+# LLM serving for precompute.py (OpenAI-compatible server); only needed to regenerate LLM annotations and test-time votes
 vllm==0.8.5.post1
 # optional: --quant 4bit
 # bitsandbytes==0.50.2
