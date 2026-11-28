@@ -26,7 +26,7 @@ for ax, ds in zip(axes, ("nyt10", "gids")):
     ax.set_title(f"PR Curve on {TITLE[ds]}", fontweight="bold"); ax.set_xlabel("Recall", fontweight="bold"); ax.set_ylabel("Precision", fontweight="bold")
     ax.set_xlim(0, 1); ax.set_ylim(0, 1.05); ax.grid(True, ls="--", alpha=0.4)
     if not d:
-        continue
+        ax.text(0.5, 0.5, "pending", ha="center", va="center", color="gray"); continue
     for name, st in STYLE.items():
         m = d["methods"].get(name)
         if not m or "pr" not in m: continue

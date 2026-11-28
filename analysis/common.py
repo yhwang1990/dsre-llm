@@ -18,15 +18,15 @@ RUNS = R + "/runs"; P = R + "/data_prepared"; C = R + "/cache"; RES = os.environ
 ONTO = R + "/data/ontology/relation_ontology_all.json"
 os.makedirs(RES, exist_ok=True)
 
-# Configuration of DSRE-LLM (run-name tag) and the validation-selected trust ceilings (Section 4.1.4).
+# Final configuration of DSRE-LLM (run-name tag) and the validation-selected trust ceilings (Section 4.1.4).
 FN = "cwf5l1"
-CMAX = {"nyt10": 0.25, "gids": 0.05}
+CMAX = {"nyt10": 0.25, "gids": 0.15}
 FTLR = "2e-4"           # learning rate of the Qwen3-8B-FT baseline, selected on the NYT10 validation set
 SEEDS = (13, 42, 123)
 # Baseline configurations selected on the validation sets (see reproduce/baselines.sh for the grids).
 BEST = {("nyt10", "pcnn"): "lr1e-3e15", ("nyt10", "focal"): "m3e3", ("nyt10", "mil"): "m3e3", ("nyt10", "nli"): "m3e3",
         ("nyt10", "cgre"): "lr0.5e12", ("nyt10", "llmcg"): "lr0.5e12",
-        ("gids", "pcnn"): "lr2e-3", ("gids", "focal"): "m3", ("gids", "mil"): "m2", ("gids", "nli"): "m5",
+        ("gids", "pcnn"): "lr5e-4", ("gids", "focal"): "p3", ("gids", "mil"): "m2", ("gids", "nli"): "m5",
         ("gids", "cgre"): "lr0.2", ("gids", "llmcg"): "lr0.2"}
 
 

@@ -1,5 +1,5 @@
 """Figure 6: Macro-F1 under controlled label noise on Wiki80 (symmetric / asymmetric), from results/tables_cpu.json.
-All models are trained at 0-40% noise in steps of 10%; error bars are bag-level bootstrap standard deviations (single seed).
+Only the measured noise rates are plotted; error bars are bag-level bootstrap standard deviations (single seed).
 Output: results/figs/Fig6-Robustness-Noise.{pdf,png}"""
 import json, os
 import matplotlib

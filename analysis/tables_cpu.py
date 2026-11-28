@@ -1,5 +1,5 @@
 """Table 7 (backbones), Table 8 (low-resource) and the data of Figure 6 (Wiki80 robustness), CPU only.
-Fusion uses the c_max of each dataset (NYT10 0.25, GDS 0.05, Wiki80 selected on the noisy validation set by w80_cmax_select.py),
+Fusion uses the c_max of each dataset (NYT10 0.25, GDS 0.15, Wiki80 selected on the noisy validation set by w80_cmax_select.py),
 with votes produced by the same backbone. NYT10 rows of Tables 7 and 8 are evaluated on the 20% bag-level test subset.
 Single-seed cells report the std of 200 bag-level bootstrap resamples. Output: results/tables_cpu.json"""
 import json, os
@@ -19,7 +19,7 @@ def merged(*paths):
 
 
 V8 = merged(f"{C}/nyt10/test_full_votes.jsonl", f"{C}/nyt10/test_sub20_votes.jsonl")
-V4 = load_cache(f"{C}/nyt10/test_sub20_4b_votes.jsonl")
+V4 = merged(f"{C}/nyt10/test_full_4b_votes.jsonl", f"{C}/nyt10/test_sub20_4b_votes.jsonl")
 VL = load_cache(f"{C}/nyt10/test_full_llama_votes.jsonl")
 
 
@@ -46,11 +46,12 @@ def summarize(runs):
 
 out = {"table7": {}, "table8": {}, "fig6": {}}
 
-# ---------------- Table 7: backbones (NYT10 20% subset at c_max 0.25; GDS at c_max 0.05)
+# ---------------- Table 7: backbones (NYT10 20% subset at c_max 0.25; GDS at c_max 0.15)
 t7 = out["table7"]
 t7["nyt10_qwen3-8b"] = summarize([nyt_full_on_sub(f"{RUNS}/nyt10_{FN}_8b_s{s}_v3/eval_test_full", V8) for s in SEEDS])
+# the seed-42 Qwen3-4B model is the full model of the ablation study (same data, seed and configuration)
 t7["nyt10_qwen3-4b"] = summarize([nyt_sub(f"{d}/eval_test_sub20", V4) for d in
-                                  (f"{RUNS}/nyt10_{FN}_4b_s13_v3", f"{RUNS}/nyt10_{FN}_4b_s42_v3", f"{RUNS}/nyt10_{FN}_4b_s123_v3")])
+                                  (f"{RUNS}/nyt10_{FN}_4b_s13_v3", f"{RUNS}/abl_full_v4_4b_s42", f"{RUNS}/nyt10_{FN}_4b_s123_v3")])
 t7["nyt10_llama-3-8b"] = summarize([nyt_full_on_sub(f"{RUNS}/nyt10_{FN}_llama3_s42_v3/eval_test_full", VL, boot=200)])
 for b, d in (("qwen3-8b", "bl_zeroshot_probcal_8b_sub20"), ("qwen3-4b", "bl_zeroshot_probcal_4b_sub20")):
     r = json.load(open(f"{RUNS}/{d}/result.json")); r = r.get("result", r)
@@ -92,23 +93,23 @@ f6 = out["fig6"]
 KW = ("macro_f1", "micro_f1_nonNA")
 
 
-def w80(d, votes=None, c=0.0, boot=200):
+def w80(d, votes=None, c=0.0):
     p, u = w.probs(d); assert u == w.uids
     if votes is not None:
         p = w.fuse(p, u, votes, c)
-    return pick(w.ev(p, boot=boot), KW)
+    return pick(w.ev(p, boot=200), KW)
 
 
-for st in ["sym_0"] + [f"{k}_{r}" for k in ("sym", "asym") for r in (10, 20, 30, 40)]:
+for st in ("sym_0", "sym_20", "sym_40", "asym_20", "asym_40"):
     for m, lab in (("pcnn_att", "PCNN+ATT"), ("bert-focal", "BERT-Focal"), ("roberta-mil", "RoBERTa-MIL")):
-        f6.setdefault(lab, {})[st] = w80(f"{RUNS}/w80_{st}_bl_{m}_s42", boot=200)
+        f6.setdefault(lab, {})[st] = w80(f"{RUNS}/w80_{st}_bl_{m}_s42")
     d = f"{RUNS}/w80_{st}_ft_lr{FTLR}_8b_s42_v4/eval_test"
     if os.path.exists(d + "/probs.npy"):
-        f6.setdefault("Qwen3-8B-FT", {})[st] = w80(d, boot=200)
+        f6.setdefault("Qwen3-8B-FT", {})[st] = w80(d)
     d = f"{RUNS}/w80_{st}_{FN}_8b_s42_v4/eval_test"
     if os.path.exists(d + "/probs.npy") and st in sel:
         c = sel[st]["selected_cmax"]
-        f6.setdefault("DSRE-LLM (Ours)", {})[st] = dict(w80(d, TV, c, boot=200), c_max=c)
+        f6.setdefault("DSRE-LLM (Ours)", {})[st] = dict(w80(d, TV, c), c_max=c)
 for k, v in f6.items():
-    print("F6", k, {s: (round(x["macro_f1"], 2), round(x.get("std_macro_f1", 0), 2)) for s, x in v.items()}, flush=True)
+    print("F6", k, {s: (round(x["macro_f1"], 2), round(x["std_macro_f1"], 2)) for s, x in v.items()}, flush=True)
 json.dump(out, open(f"{RES}/tables_cpu.json", "w"), indent=1)

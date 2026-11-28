@@ -1,12 +1,12 @@
 """NYT10m columns of Table 2: every method re-evaluated on the human-annotated NYT10 test set (NYT10m, Gao et al., 2021).
 All NYT10m test sentences are contained in the NYT10 test set, so the per-sentence probabilities of the runs on test_full.jsonl
-are reused (no re-training, no new LLM calls) and projected onto the NYT10m label space with the mapping of nyt10m_eval.py.
+are reused (no re-training, no new LLM calls) and projected onto the NYT10m label space with the mapping of nyt10m_ablation.py.
 Qwen3-8B-ICL probabilities are exported with baselines/dump_zs_probs.py to results/zsprobs/knncal.npy.
 Output: results/table2_nyt10m.json"""
 import json, os
 import numpy as np
 from common import D, E, R, RUNS, P, C, RES, FN, CMAX, FTLR, SEEDS, BEST, ONTO, Ontology, load_cache
-from nyt10m_eval import build_map
+from nyt10m_ablation import build_map
 
 ours = json.load(open(P + "/nyt10/rel2id.json")); m = json.load(open(R + "/data_ext/nyt10m/nyt10m_rel2id.json")); K = len(m); na = m["NA"]
 full = D.load_jsonl(P + "/nyt10/test_full.jsonl"); uids = [x["uid"] for x in full]
