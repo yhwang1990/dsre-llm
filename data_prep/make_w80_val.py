@@ -22,7 +22,7 @@ T = json.load(open(R + "/data/wiki80_asym_T.json"))["transition"]
 rels = sorted(json.load(open(W + "/rel2id.json")))
 labels = {"sym_0": [x["relation"] for x in val]}
 for mode, short in (("symmetric", "sym"), ("asymmetric", "asym")):
-    for rate in (0.1, 0.2, 0.3, 0.4):
+    for rate in (0.2, 0.4):
         noisy = D.inject_noise(val, rate, mode, seed=7, transition=T, relations=rels)
         labels["%s_%d" % (short, int(rate * 100))] = [x["relation"] for x in noisy]
 json.dump(labels, open(W + "/val_cmax_labels.json", "w"))
