@@ -11,4 +11,4 @@ for s in 13 42 123; do
   train_cfg gids_ft_lr2e-4_8b_s${s}_v3
   infer_cls $RUNS/gids_ft_lr2e-4_8b_s${s}_v3 $GDS/test.jsonl $GDS/rel2id.json $C/gids $M8
 done
-# c_max is selected on the validation sets (NYT10 0.25, GDS 0.05); analysis/ re-fuses the saved probabilities at these values
+# c_max is selected on the validation sets (NYT10 0.25, GDS 0.15); analysis/ re-fuses the saved probabilities at these values

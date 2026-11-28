@@ -1,8 +1,8 @@
 #!/bin/bash
-# Step 4: Table 7, other backbones. Qwen3-4B (3 seeds) and
+# Step 4: Table 7, other backbones. Qwen3-4B (3 seeds; seed 42 is the full model of the ablation, trained in 07_ablation.sh) and
 # Llama-3-8B-Instruct (seed 42). Each backbone produces its own votes. NYT10 is scored on the 20% test subset.
 source "$(dirname "$0")/lib.sh"
-for s in 13 42 123; do
+for s in 13 123; do
   train_cfg nyt10_cwf5l1_4b_s${s}_v3
   infer_votes $RUNS/nyt10_cwf5l1_4b_s${s}_v3 $NYT/test_sub20.jsonl $NYT/rel2id.json $C/nyt10 $M4 $C/nyt10/test_sub20_4b_votes.jsonl test_sub20_4b $URL4 Qwen3-4B
 done
